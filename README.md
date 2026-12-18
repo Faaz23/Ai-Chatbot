@@ -5,7 +5,7 @@ An early experiment in integrating a browser-based chat interface with a locally
 ## Features
 
 - Chat interface built with HTML, CSS and JavaScript
-- User/assistant message rendering, dark-mode control and conversation reset
+- User/assistant message rendering and theme toggle
 - Request format designed around Ollama and Llama 3.2
 
 ## Technology
