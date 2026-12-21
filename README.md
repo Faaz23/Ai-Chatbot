@@ -4,7 +4,7 @@ A local-first research and planning workspace for students exploring study in Ge
 
 ## What works
 
-- **Research assistant:** retrieve relevant notes from a small curated official-source library and uploaded documents. Optional local Ollama chat and semantic retrieval. If Ollama is unavailable, the app explicitly returns source notes rather than pretending to generate an AI answer.
+- **Research assistant:** retrieve relevant notes from a small curated official-source library and uploaded documents. Optional local Ollama chat and semantic retrieval. If Ollama is unavailable, the app explicitly returns source notes rather than pretending to generate an AI answer. Basic greetings and thanks receive built-in conversational replies even when no model is connected.
 - **PDF library:** extract text in page-aware overlapping chunks and show the source/page in chat; upload up to 5 text-based PDFs (5 MB and 30 pages each, 100 chunks total). No OCR support. Raw PDFs are not retained, but extracted text and chat history are stored locally.
 - **University finder:** search and compare the included programme records for Rostock, Bonn and Hamburg; follow official links or the DAAD directory for the broader catalogue. This is a curated sample, not a live admissions feed.
 - **Application tracker:** save, edit, remove and track programmes, notes, deadlines and application status. Dates are user-supplied, not inferred or automatically checked.

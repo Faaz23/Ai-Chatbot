@@ -189,3 +189,5 @@ th, td { padding: 8px; border-bottom: 1px solid var(--line); vertical-align: top
     .searchbox input { min-width: 100%; }
 }
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { scroll-behavior: auto!important; transition: none!important; } }
+
+.connection-note { background: var(--soft); color: var(--ink); padding: 5px 10px; font-size: 11px; border-bottom: 1px solid var(--line); }

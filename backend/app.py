@@ -144,13 +144,15 @@ class ApplicationInput(BaseModel):
 
 @app.get("/api/health")
 def health():
+    reachable=False
     try:
         models=[m["name"] for m in ollama("/api/tags",timeout=2).get("models",[])]
-    except (httpx.HTTPError,ValueError,KeyError):
+        reachable=True
+    except (httpx.HTTPError,ValueError,KeyError,AttributeError,TypeError):
         models=[]
     model=os.environ.get("OLLAMA_CHAT_MODEL","llama3.2")
     embed=os.environ.get("OLLAMA_EMBED_MODEL","nomic-embed-text")
-    return {"ok":True,"model":model,"embedding_model":embed,"model_ready":model in models or model+":latest" in models,"embedding_ready":embed in models or embed+":latest" in models}
+    return {"ok":True,"ollama_reachable":reachable,"model":model,"embedding_model":embed,"model_ready":model in models or model+":latest" in models,"embedding_ready":embed in models or embed+":latest" in models}
 
 @app.get("/api/universities")
 def universities():
@@ -167,16 +169,29 @@ def clear_history(request:Request):
     with db() as conn: conn.execute("DELETE FROM messages WHERE owner=?",(request.state.owner,))
     return {"ok":True}
 
+# Only exact conversational greetings get a built-in reply; factual questions still require evidence.
+def conversational_reply(question, language):
+    normalized=re.sub(r"[^\w\s]","",question.casefold()).strip()
+    if normalized in {"hello","hi","hey","hey there","good morning","good afternoon","good evening","hallo","guten morgen","guten tag","guten abend","moin","hi there","how are you","wie gehts","wie geht es dir"}:
+        return ("Hallo! Wie kann ich dir beim Auslandsstudium helfen? Frage mich zu Hochschulen, Bewerbungen oder deinen PDFs." if language=="de" else "Hello! How can I help you with studying abroad? Ask me about universities, applications or your uploaded PDFs.")
+    if normalized in {"thanks","thank you","thank you very much","danke","vielen dank","danke schön"}:
+        return "Gerne! Hast du weitere Fragen?" if language=="de" else "You're welcome! Let me know if you have another question."
+    return None
+
 @app.post("/api/chat")
 def chat(data:ChatInput,request:Request):
     question=data.question.strip()
     if len(question)<2: raise HTTPException(422,"Enter a question.")
     owner=request.state.owner
-    selected,retrieval=retrieve(question,chunks_for(owner),data.use_ai)
+    greeting=conversational_reply(question,data.language)
+    selected,retrieval=([],"none") if greeting else retrieve(question,chunks_for(owner),data.use_ai)
     sources=[{"title":c["title"],"url":c["url"],"page":c["page"],"excerpt":c["text"][:900],"kind":c["kind"]} for c in selected]
     mode="sources_only"
     answer=""
-    if not selected:
+    if greeting:
+        answer=greeting
+        mode="workspace_help"
+    elif not selected:
         answer="Keine passenden Quellen gefunden. Lade ein relevantes PDF hoch oder suche im Hochschulverzeichnis." if data.language=="de" else "I couldn't find supporting material in the library. Upload a relevant PDF or check the university directory."
     elif data.use_ai:
         context="\n\n".join(f"[{i+1}] {c['title']}\n{c['text']}" for i,c in enumerate(selected))

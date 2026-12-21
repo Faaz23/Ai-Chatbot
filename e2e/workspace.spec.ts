@@ -5,6 +5,9 @@ test("research, compare, save and persist a programme",async({page})=>{
  await expect(page.getByText("Hey, how may I help you with studying abroad?",{exact:true})).toBeVisible();
  await expect(page.locator(".chat-header")).toHaveCSS("background-color","rgb(104, 61, 168)");
  await expect(page.getByRole("button",{name:"Send question"})).toBeDisabled();
+ await page.getByLabel("Ask a question").fill("Hello!");
+ await page.getByRole("button",{name:"Send question"}).click();
+ await expect(page.getByText("Hello! How can I help you with studying abroad?",{exact:false})).toBeVisible();
  await page.getByLabel("Use local AI").uncheck();
  await page.getByLabel("Ask a question").fill("Rostock computer science");
  await page.getByRole("button",{name:"Send question"}).click();

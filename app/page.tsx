@@ -5,7 +5,7 @@ type Message={role:string;text:string;sources:Source[];mode:string;retrieval?:st
 type University={id:string;name:string;city:string;program:string;degree:string;language:string;focus:string;url:string;summary:string};
 type Doc={id:string;title:string;chunks:number};
 type Application={id:string;programme:string;university:string;deadline:string|null;status:string;notes:string};
-type Health={model:string;embedding_model:string;model_ready:boolean;embedding_ready:boolean};
+type Health={ollama_reachable:boolean;model:string;embedding_model:string;model_ready:boolean;embedding_ready:boolean};
 type Tab="assistant"|"universities"|"documents"|"applications"|"budget";
 const statuses=["Shortlisted","Preparing","Submitted","Accepted","Rejected"];
 const blank={programme:"",university:"",deadline:"",status:"Shortlisted",notes:""};
@@ -18,11 +18,11 @@ export default function StudyCompass(){
  const [universities,setUniversities]=useState<University[]>([]),[search,setSearch]=useState(""),[compare,setCompare]=useState<string[]>([]),[docs,setDocs]=useState<Doc[]>([]),[apps,setApps]=useState<Application[]>([]);
  const [draft,setDraft]=useState(blank),[editing,setEditing]=useState<string|null>(null),[formOpen,setFormOpen]=useState(false),[uploading,setUploading]=useState(false);
  const [costs,setCosts]=useState({rent:450,food:220,transport:50,insurance:140,other:150,semester:300,months:12});
- const [ready,setReady]=useState(false);
+ const [ready,setReady]=useState(false),[checking,setChecking]=useState(false);
  const end=useRef<HTMLDivElement>(null),fileRef=useRef<HTMLInputElement>(null);
  const t=(en:string,de:string)=>lang==="de"?de:en;
  async function reload(){const [h,u,d,a]=await Promise.all([api<{messages:Message[]}>("history"),api<{universities:University[]}>("universities"),api<{documents:Doc[]}>("documents"),api<{applications:Application[]}>("applications")]);setMessages(h.messages);setUniversities(u.universities);setDocs(d.documents);setApps(a.applications);}
- async function refreshHealth(){try{setHealth(await api<Health>("health"));}catch{setHealth(null);}}
+ async function refreshHealth(){setChecking(true);try{setHealth(await api<Health>("health"));}catch{setHealth(null);}finally{setChecking(false);}}
  useEffect(()=>{setLang(localStorage.getItem("sc-language")==="de"?"de":"en");setDark(localStorage.getItem("sc-theme")==="dark");api("health").then(h=>{setHealth(h as Health);return reload()}).then(()=>setReady(true)).catch(e=>{setError(e.message);setReady(true)});},[]);
  useEffect(()=>{document.documentElement.lang=lang;document.documentElement.dataset.theme=dark?"dark":"light";},[lang,dark]);
  useEffect(()=>{if(tab==="assistant"&&messages.length)end.current?.scrollIntoView({behavior:"smooth",block:"end"});},[messages,tab,busy]);
@@ -52,12 +52,13 @@ export default function StudyCompass(){
     {tab==="assistant"&&<section className="chat-section">
      <div className="chat-panel">
       <div className="chat-top">
-       <div className="model-controls"><span className="model-status"><span className={health?.model_ready?"dot online":"dot"}/>{health?.model_ready?t("Ollama connected","Ollama verbunden"):t("Source-only mode","Quellenmodus")}</span><button className="quiet" onClick={refreshHealth}>{t("Check connection","Verbindung prüfen")}</button></div>
+       <div className="model-controls"><span className="model-status"><span className={health?.model_ready?"dot online":"dot"}/>{!useAI?t("Source-only mode","Quellenmodus"):!ready||checking?t("Checking Ollama…","Ollama wird geprüft…"):health?.model_ready?t("Ollama connected","Ollama verbunden"):health?.ollama_reachable?t("Chat model missing","Chatmodell fehlt"):t("Ollama not connected","Ollama nicht verbunden")}</span><button className="quiet" disabled={checking} onClick={refreshHealth}>{t("Check connection","Verbindung prüfen")}</button></div>
        <div className="chat-options"><label className="switch"><input type="checkbox" checked={useAI} onChange={e=>setUseAI(e.target.checked)}/>{t("Use local AI","Lokale KI nutzen")}</label><button className="quiet" disabled={busy||!messages.length} onClick={clear}>{t("New chat","Neuer Chat")}</button></div>
       </div>
+      {ready&&useAI&&!health?.model_ready&&<div className="connection-note" role="status">{health?.ollama_reachable?t("Download the chat model with ollama pull "+health.model+". Until then, source search still works.","Lade das Chatmodell mit ollama pull "+health.model+". Die Quellensuche funktioniert weiterhin."):t("Start Ollama locally, then click Check connection. Source search still works.","Starte Ollama lokal und prüfe die Verbindung. Die Quellensuche funktioniert weiterhin.")}</div>}
       <div className="chat-body" aria-live="polite">
        {!messages.length&&<div className="message assistant"><div className="message-text">{t("Hey, how may I help you with studying abroad?","Hallo, wie kann ich dir beim Auslandsstudium helfen?")}</div></div>}
-       {messages.map((m,i)=><div key={i} className={"message "+m.role}><div className="message-label">{m.role==="user"?t("You","Du"):"StudyCompass"}{m.role==="assistant"&&<span className="mode">{m.mode==="ollama"?"Local LLM":"Source notes"}{m.retrieval?" · "+m.retrieval:""}</span>}</div><div className="message-text">{m.text}</div>{m.sources.length>0&&<div className="sources"><strong>{t("Source material","Quellen")}</strong>{m.sources.map((s,j)=><details key={j}><summary>[{j+1}] {s.title}{s.page?" · p. "+s.page:""}</summary><p>{s.excerpt}</p>{s.url&&<a href={s.url} target="_blank" rel="noreferrer">{t("Official source","Offizielle Quelle")} ↗</a>}</details>)}</div>}</div>)}
+       {messages.map((m,i)=><div key={i} className={"message "+m.role}><div className="message-label">{m.role==="user"?t("You","Du"):"StudyCompass"}{m.role==="assistant"&&<span className="mode">{m.mode==="ollama"?"Local LLM":m.mode==="workspace_help"?t("Assistant","Assistent"):"Source notes"}{m.retrieval&&m.retrieval!=="none"?" · "+m.retrieval:""}</span>}</div><div className="message-text">{m.text}</div>{m.sources.length>0&&<div className="sources"><strong>{t("Source material","Quellen")}</strong>{m.sources.map((s,j)=><details key={j}><summary>[{j+1}] {s.title}{s.page?" · p. "+s.page:""}</summary><p>{s.excerpt}</p>{s.url&&<a href={s.url} target="_blank" rel="noreferrer">{t("Official source","Offizielle Quelle")} ↗</a>}</details>)}</div>}</div>)}
        {busy&&<div className="thinking" role="status">{t("Searching your sources…","Quellen werden durchsucht…")}</div>}<div ref={end}/>
       </div>
       <form className="composer" onSubmit={e=>{e.preventDefault();ask(question);}}><label className="sr-only" htmlFor="question">{t("Ask a question","Frage stellen")}</label><textarea id="question" value={question} maxLength={1500} placeholder={t("Type your message...","Schreibe deine Nachricht...")} onChange={e=>setQuestion(e.target.value)} onKeyDown={e=>{if(e.key==="Enter"&&!e.shiftKey){e.preventDefault();ask(question)}}}/><button className="send" disabled={busy||!question.trim()||!ready} aria-label="Send question">{busy?"…":t("Send","Senden")}</button></form>

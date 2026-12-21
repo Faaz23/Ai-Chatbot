@@ -49,6 +49,27 @@ class StudyTests(unittest.TestCase):
         self.assertEqual(self.other.get("/api/history").json()["messages"],[])
         self.client.delete("/api/history")
         self.assertEqual(self.client.get("/api/history").json()["messages"],[])
+    def test_greetings_without_model(self):
+        with patch.object(study,"ollama",side_effect=AssertionError("Greeting must not call Ollama")):
+            for question,language,expected in [("Hello!","en","Hello!"),("Hallo","de","Hallo!"),("Thanks","en","You're welcome!")]:
+                r=self.client.post("/api/chat",json={"question":question,"use_ai":True,"language":language})
+                self.assertEqual(r.status_code,200)
+                a=r.json()
+                self.assertEqual(a["mode"],"workspace_help")
+                self.assertTrue(a["text"].startswith(expected))
+                self.assertEqual(a["sources"],[])
+        self.assertEqual(len(self.client.get("/api/history").json()["messages"]),6)
+    def test_model_connection_status(self):
+        with patch.object(study,"ollama",side_effect=httpx.ConnectError("offline")):
+            self.assertFalse(self.client.get("/api/health").json()["ollama_reachable"])
+        with patch.object(study,"ollama",return_value={"models":[]}):
+            health=self.client.get("/api/health").json()
+            self.assertTrue(health["ollama_reachable"])
+            self.assertFalse(health["model_ready"])
+        with patch.object(study,"ollama",return_value={"models":[{"name":"llama3.2:latest"},{"name":"nomic-embed-text:latest"}]}):
+            health=self.client.get("/api/health").json()
+            self.assertTrue(health["model_ready"])
+            self.assertTrue(health["embedding_ready"])
     def test_no_evidence(self):
         a=self.client.post("/api/chat",json={"question":"zyxqwk","use_ai":False}).json()
         self.assertEqual(a["sources"],[])
