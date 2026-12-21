@@ -12,6 +12,35 @@ const blank={programme:"",university:"",deadline:"",status:"Shortlisted",notes:"
 const navigation:{id:Tab;name:string;de:string;symbol:string}[]=[{id:"assistant",name:"AI assistant",de:"KI-Assistent",symbol:"✳"},{id:"universities",name:"Universities",de:"Hochschulen",symbol:"◇"},{id:"documents",name:"My documents",de:"Dokumente",symbol:"▤"},{id:"applications",name:"Applications",de:"Bewerbungen",symbol:"▣"},{id:"budget",name:"Budget planner",de:"Budgetplaner",symbol:"€"}];
 async function api<T>(path:string,init?:RequestInit):Promise<T>{const r=await fetch("/api/"+path,init);const data=await r.json();if(!r.ok)throw new Error(typeof data.detail==="string"?data.detail:"The request could not be completed. Check your inputs.");return data;}
 function json(method:string,data:unknown):RequestInit{return {method,headers:{"Content-Type":"application/json"},body:JSON.stringify(data)};}
+// Render a safe subset of Markdown as React elements, never raw HTML.
+function inlineText(text:string){
+ return text.split(/(\*\*[^*\n]+\*\*|__[^_\n]+__|`[^`\n]+`|\*[^*\n]+\*)/g).map((part,i)=>{
+ if(part.startsWith("**")&&part.endsWith("**")||part.startsWith("__")&&part.endsWith("__"))return <strong key={i}>{part.slice(2,-2)}</strong>;
+ if(part.startsWith("`")&&part.endsWith("`"))return <code key={i}>{part.slice(1,-1)}</code>;
+ if(part.startsWith("*")&&part.endsWith("*")&&part.length>2)return <em key={i}>{part.slice(1,-1)}</em>;
+ return part;
+ });
+}
+function AnswerText({text}:{text:string}){
+ const lines=text.replace(/\r\n/g,"\n").split("\n");
+ const blocks:React.ReactNode[]=[];
+ for(let i=0;i<lines.length;){
+ const line=lines[i].trim();
+ if(!line){i++;continue;}
+ const heading=line.match(/^#{1,6}\s+(.+)$/);
+ if(heading){blocks.push(<h3 key={i}>{inlineText(heading[1])}</h3>);i++;continue;}
+ const ordered=/^\d+\.\s+/;
+ const bullet=/^[-*+]\s+/;
+ if(ordered.test(line)||bullet.test(line)){
+ const isOrdered=ordered.test(line), pattern=isOrdered?ordered:bullet,start=i,items=[];
+ while(i<lines.length&&pattern.test(lines[i].trim())){items.push(<li key={i}>{inlineText(lines[i].trim().replace(pattern,""))}</li>);i++;}
+ blocks.push(isOrdered?<ol key={start} start={Number(line.match(/^\d+/)?.[0]||1)}>{items}</ol>:<ul key={start}>{items}</ul>);continue;
+ }
+ blocks.push(<p key={i}>{inlineText(line)}</p>);i++;
+ }
+ return <div className="formatted-answer">{blocks}</div>;
+}
+
 export default function StudyCompass(){
  const [tab,setTab]=useState<Tab>("assistant"),[lang,setLang]=useState<"en"|"de">("en"),[dark,setDark]=useState(false),[health,setHealth]=useState<Health|null>(null);
  const [messages,setMessages]=useState<Message[]>([]),[question,setQuestion]=useState(""),[busy,setBusy]=useState(false),[useAI,setUseAI]=useState(true),[error,setError]=useState("");
@@ -58,7 +87,7 @@ export default function StudyCompass(){
       {ready&&useAI&&!health?.model_ready&&<div className="connection-note" role="status">{health?.ollama_reachable?t("Download the chat model with ollama pull "+health.model+". Until then, source search still works.","Lade das Chatmodell mit ollama pull "+health.model+". Die Quellensuche funktioniert weiterhin."):t("Start Ollama locally, then click Check connection. Source search still works.","Starte Ollama lokal und prüfe die Verbindung. Die Quellensuche funktioniert weiterhin.")}</div>}
       <div className="chat-body" aria-live="polite">
        {!messages.length&&<div className="message assistant"><div className="message-text">{t("Hey, how may I help you with studying abroad?","Hallo, wie kann ich dir beim Auslandsstudium helfen?")}</div></div>}
-       {messages.map((m,i)=><div key={i} className={"message "+m.role}><div className="message-label">{m.role==="user"?t("You","Du"):"StudyCompass"}{m.role==="assistant"&&<span className="mode">{m.mode==="ollama"?"Local LLM":m.mode==="workspace_help"?t("Assistant","Assistent"):"Source notes"}{m.retrieval&&m.retrieval!=="none"?" · "+m.retrieval:""}</span>}</div><div className="message-text">{m.text}</div>{m.sources.length>0&&<div className="sources"><strong>{t("Source material","Quellen")}</strong>{m.sources.map((s,j)=><details key={j}><summary>[{j+1}] {s.title}{s.page?" · p. "+s.page:""}</summary><p>{s.excerpt}</p>{s.url&&<a href={s.url} target="_blank" rel="noreferrer">{t("Official source","Offizielle Quelle")} ↗</a>}</details>)}</div>}</div>)}
+       {messages.map((m,i)=><div key={i} className={"message "+m.role}><div className="message-label">{m.role==="user"?t("You","Du"):"StudyCompass"}{m.role==="assistant"&&<span className="mode">{m.mode==="ollama"?"Local LLM":m.mode==="workspace_help"?t("Assistant","Assistent"):"Source notes"}{m.retrieval&&m.retrieval!=="none"?" · "+m.retrieval:""}</span>}</div><div className="message-text">{m.role==="assistant"?<AnswerText text={m.text}/>:m.text}</div>{m.sources.length>0&&<div className="sources"><strong>{t("Source material","Quellen")}</strong>{m.sources.map((s,j)=><details key={j}><summary>[{j+1}] {s.title}{s.page?" · p. "+s.page:""}</summary><p>{s.excerpt}</p>{s.url&&<a href={s.url} target="_blank" rel="noreferrer">{t("Official source","Offizielle Quelle")} ↗</a>}</details>)}</div>}</div>)}
        {busy&&<div className="thinking" role="status">{t("Searching your sources…","Quellen werden durchsucht…")}</div>}<div ref={end}/>
       </div>
       <form className="composer" onSubmit={e=>{e.preventDefault();ask(question);}}><label className="sr-only" htmlFor="question">{t("Ask a question","Frage stellen")}</label><textarea id="question" value={question} maxLength={1500} placeholder={t("Type your message...","Schreibe deine Nachricht...")} onChange={e=>setQuestion(e.target.value)} onKeyDown={e=>{if(e.key==="Enter"&&!e.shiftKey){e.preventDefault();ask(question)}}}/><button className="send" disabled={busy||!question.trim()||!ready} aria-label="Send question">{busy?"…":t("Send","Senden")}</button></form>
