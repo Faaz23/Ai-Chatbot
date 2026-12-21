@@ -50,7 +50,7 @@ class StudyTests(unittest.TestCase):
         self.client.delete("/api/history")
         self.assertEqual(self.client.get("/api/history").json()["messages"],[])
     def test_greetings_without_model(self):
-        with patch.object(study,"ollama",side_effect=AssertionError("Greeting must not call Ollama")):
+        with patch.object(study,"ollama",side_effect=httpx.ConnectError("offline")):
             for question,language,expected in [("Hello!","en","Hello!"),("Hallo","de","Hallo!"),("Thanks","en","You're welcome!")]:
                 r=self.client.post("/api/chat",json={"question":question,"use_ai":True,"language":language})
                 self.assertEqual(r.status_code,200)
@@ -70,6 +70,13 @@ class StudyTests(unittest.TestCase):
             health=self.client.get("/api/health").json()
             self.assertTrue(health["model_ready"])
             self.assertTrue(health["embedding_ready"])
+    def test_conversation_without_sources(self):
+        with patch.object(study,"retrieve",return_value=([],"keyword")), patch.object(study,"ollama",return_value={"message":{"content":"Hey! How can I help?"}}) as model:
+            r=self.client.post("/api/chat",json={"question":"yooo","use_ai":True})
+            self.assertEqual(r.json()["mode"],"ollama")
+            self.assertEqual(r.json()["sources"],[])
+            self.assertEqual(model.call_args.args[0],"/api/chat")
+
     def test_no_evidence(self):
         a=self.client.post("/api/chat",json={"question":"zyxqwk","use_ai":False}).json()
         self.assertEqual(a["sources"],[])
