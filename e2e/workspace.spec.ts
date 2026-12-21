@@ -1,7 +1,9 @@
 import {test,expect} from "@playwright/test";
 test("research, compare, save and persist a programme",async({page})=>{
  await page.goto("/");
- await expect(page.getByRole("heading",{name:"Your next chapter starts here."})).toBeVisible();
+ await expect(page.getByRole("heading",{name:"StudyCompass AI"})).toBeVisible();
+ await expect(page.getByText("Hey, how may I help you with studying abroad?",{exact:true})).toBeVisible();
+ await expect(page.locator(".chat-header")).toHaveCSS("background-color","rgb(104, 61, 168)");
  await expect(page.getByRole("button",{name:"Send question"})).toBeDisabled();
  await page.getByLabel("Use local AI").uncheck();
  await page.getByLabel("Ask a question").fill("Rostock computer science");
@@ -24,7 +26,7 @@ test("research, compare, save and persist a programme",async({page})=>{
  await page.getByRole("button",{name:/^Applications/}).click();
  await expect(page.locator(".application-row")).toContainText("University of Rostock");
  await page.getByRole("button",{name:"DE",exact:true}).click();
- await expect(page.getByRole("heading",{name:"Behalte deine Pläne im Blick."})).toBeVisible();
+ await expect(page.getByRole("heading",{name:"Bewerbungen",exact:true})).toBeVisible();
  await page.getByRole("button",{name:"Toggle dark mode"}).click();
  await expect(page.locator("html")).toHaveAttribute("data-theme","dark");
  expect(await page.evaluate(()=>document.documentElement.scrollWidth<=window.innerWidth+1)).toBeTruthy();

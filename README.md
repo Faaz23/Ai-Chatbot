@@ -63,7 +63,7 @@ flowchart LR
   Retrieval --> Ollama[Optional Ollama embeddings and chat]
 ```
 
-The Next.js App Router statically exports the frontend; FastAPI serves it and handles all APIs on the same origin. Tailwind CSS and custom styles support adaptive layouts and reduced motion. There is no separate frontend dev server during the normal startup.
+The Next.js App Router statically exports the frontend; FastAPI serves it and handles all APIs on the same origin. Tailwind CSS and custom styles adapt the original Study Abroad Chatbot's purple header, centered window, 20px grid chat background, message bubbles and light/dark palette. The window is wider to accommodate source citations; other tools are simple tabs in the same frame. There is no separate frontend dev server during the normal startup.
 
 | Layer | Technologies |
 |---|---|
