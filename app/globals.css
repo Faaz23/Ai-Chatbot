@@ -191,3 +191,33 @@ th, td { padding: 8px; border-bottom: 1px solid var(--line); vertical-align: top
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { scroll-behavior: auto!important; transition: none!important; } }
 
 .connection-note { background: var(--soft); color: var(--ink); padding: 5px 10px; font-size: 11px; border-bottom: 1px solid var(--line); }
+
+/* Readable chat typography, preserving the original purple and grid theme. */
+body { font-family: "Segoe UI", Arial, sans-serif; font-size: 15px; }
+.chat-layout { width: min(920px, 94%); height: 90dvh; }
+.chat-header h1 { font-size: 19px; }
+nav button { font-size: 14px; padding: 11px 12px 9px; }
+.chat-top { font-size: 12px; }
+.chat-body { padding: 16px; }
+.message { font-size: 16px; line-height: 1.65; padding: 13px 16px; margin: 8px 0; max-width: 88%; }
+.message.user { max-width: 75%; }
+.message-label { font-size: 12px; margin-bottom: 6px; }
+.formatted-answer { white-space: normal; }
+.formatted-answer p { margin: 0 0 .65em; }
+.formatted-answer p:last-child { margin-bottom: 0; }
+.formatted-answer strong { font-weight: 700; }
+.formatted-answer h3 { font-size: 1.12em; margin: .8em 0 .4em; }
+.formatted-answer ul, .formatted-answer ol { padding-left: 1.5em; margin: .5em 0 .8em; }
+.formatted-answer ul { list-style: disc; }
+.formatted-answer ol { list-style: decimal; }
+.formatted-answer li { padding-left: .2em; margin: .35em 0; }
+.formatted-answer code { font-family: Consolas, monospace; background: var(--soft); border-radius: 3px; padding: 1px 4px; }
+.composer textarea { font-size: 16px; height: 54px; }
+.send { font-size: 15px; }
+.sources { font-size: 13px; }
+@media (max-width: 650px) {
+ .chat-layout { width: calc(100% - 16px); height: calc(100dvh - 16px); }
+ nav button { font-size: 12px; padding: 8px 7px; }
+ .chat-body { padding: 10px; }
+ .message { max-width: 95%; font-size: 15px; padding: 10px 12px; }
+}
