@@ -221,3 +221,11 @@ nav button { font-size: 14px; padding: 11px 12px 9px; }
  .chat-body { padding: 10px; }
  .message { max-width: 95%; font-size: 15px; padding: 10px 12px; }
 }
+
+/* Full-screen workspace on desktop and mobile, without changing the theme. */
+body { display: block; min-height: 100dvh; }
+.chat-container, .chat-layout {
+ width: 100%; max-width: none; margin: 0;
+ min-height: 100dvh; border-radius: 0; box-shadow: none;
+}
+.chat-layout { height: 100dvh; min-height: 0; }
