@@ -1,0 +1,10 @@
+.git
+node_modules
+.next
+out
+.venv
+.studycompass
+.env*
+__pycache__
+test-results
+playwright-report
