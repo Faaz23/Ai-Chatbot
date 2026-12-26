@@ -1,4 +1,22 @@
-# AI Chatbot | Local LLM interface
+# StudyCompass AI — study abroad research assistant
+
+**[Explore the current StudyCompass implementation](https://github.com/Faaz23/Ai-Chatbot/tree/studycompass-development)** · [Setup and architecture](https://github.com/Faaz23/Ai-Chatbot/blob/studycompass-development/README.md)
+
+StudyCompass is a local-first research and planning application for students exploring study in Germany.
+
+| Feature | Implementation |
+| --- | --- |
+| AI assistant | Local Ollama chat, document retrieval and source references |
+| Document library | Page-aware PDF text extraction and search |
+| Planning | Curated university catalogue, application tracker and budget planner |
+| Engineering | React, Next.js, TypeScript, Python, FastAPI, SQLite, Docker and automated tests |
+
+The upgraded branch includes installation instructions, architecture, tests and API documentation. The original HTML/JavaScript experiment remains on this branch as a learning milestone.
+
+The application uses a curated sample catalogue, not a live admissions feed. AI responses can contain errors; verify admissions information with official sources.
+
+## Original implementation
+
 
 An early experiment in integrating a browser-based chat interface with a locally running language model.
 
@@ -16,7 +34,6 @@ JavaScript · HTML · CSS · Ollama · Llama 3.2
 
 This is an experimental frontend, not a fully configured hosted chatbot. The endpoint in `main.js` needs correction to match a running Ollama service and its browser-origin configuration before chat requests can work. Do not send sensitive information.
 
-The maintained implementation is part of **[TeleMed's React version](https://github.com/Faaz23/TeleMed/tree/react-development)**, with a Node.js proxy, input validation, clear error handling and a single-command local startup.
 
 ## Explore the source
 
